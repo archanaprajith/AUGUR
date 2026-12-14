@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings, AI disclosure consent, and reminder defaults.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "aiConsentAccepted": { "type": "boolean", "description": "Whether user accepted AI disclosure consent" },
+        "reminderOffsets": { "type": "array", "description": "Default reminder lead days (e.g. 30, 7, 3, 1)" },
+        "currency": { "type": "string", "description": "Preferred currency code (e.g. INR, USD)" },
+        "darkModePreference": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "aiConsentAccepted", "reminderOffsets", "currency", "darkModePreference", "createdAt", "updatedAt"]
+    },
+    "VaultDocument": {
+      "title": "VaultDocument",
+      "description": "Scanned or uploaded personal document with OCR text, extracted fields, agreement analysis, and suspicious-document indicators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["AGREEMENT", "WARRANTY", "INVOICE", "SUBSCRIPTION", "INSURANCE", "ID_CARD", "OTHER"] },
+        "tags": { "type": "array" },
+        "sourceType": { "type": "string", "enum": ["IMAGE", "PDF", "TEXT"] },
+        "rawText": { "type": "string" },
+        "summary": { "type": "string" },
+        "extractionStatus": { "type": "string", "enum": ["PENDING_REVIEW", "VERIFIED", "CORRECTED"] },
+        "extractedFields": { "type": "array" },
+        "overallConcernLevel": { "type": "string", "enum": ["NONE", "LOW", "MODERATE", "HIGH", "PROFESSIONAL_REVIEW"] },
+        "signRecommendation": { "type": "string", "enum": ["NONE", "APPEARS_STANDARD", "NEGOTIATE_BEFORE_SIGNING", "SEEK_LEGAL_REVIEW"] },
+        "clauses": { "type": "array" },
+        "suspiciousIndicators": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "category", "tags", "sourceType", "rawText", "summary", "extractionStatus", "extractedFields", "overallConcernLevel", "signRecommendation", "clauses", "suspiciousIndicators", "createdAt", "updatedAt"]
+    },
+    "WarrantyRecord": {
+      "title": "WarrantyRecord",
+      "description": "Tracked product warranty with verified expiry, covered/excluded items, and claim instructions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "productName": { "type": "string" },
+        "seller": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "durationMonths": { "type": "integer" },
+        "expiryDate": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "coveredItems": { "type": "array" },
+        "excludedItems": { "type": "array" },
+        "claimSteps": { "type": "array" },
+        "sourceLabel": { "type": "string", "enum": ["DOCUMENT", "USER_VERIFIED", "EXTERNAL_REFERENCE"] },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "documentId", "productName", "seller", "purchaseDate", "durationMonths", "expiryDate", "price", "currency", "coveredItems", "excludedItems", "claimSteps", "sourceLabel", "verified", "createdAt", "updatedAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Tracked recurring subscription with AutoPay mandate status and renewal schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"] },
+        "nextRenewalDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "CANCELLATION_PENDING", "CANCELLED"] },
+        "autopayStatus": { "type": "string", "enum": ["ENABLED", "DISABLED", "UNKNOWN"] },
+        "autopayProvider": { "type": "string" },
+        "revocationNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "documentId", "name", "category", "price", "currency", "frequency", "nextRenewalDate", "paymentMethod", "status", "autopayStatus", "autopayProvider", "revocationNote", "createdAt", "updatedAt"]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Recorded purchase linked to an invoice document and optional warranty.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "documentId": { "type": "string" },
+        "linkedWarrantyId": { "type": "string" },
+        "productName": { "type": "string" },
+        "seller": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "purchaseDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "documentId", "linkedWarrantyId", "productName", "seller", "category", "amount", "currency", "purchaseDate", "createdAt", "updatedAt"]
+    },
+    "ReminderRecord": {
+      "title": "ReminderRecord",
+      "description": "Deduplicated reminder for warranties, subscriptions, agreements, or custom deadlines.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["WARRANTY", "SUBSCRIPTION", "AGREEMENT", "DOCUMENT", "CUSTOM"] },
+        "targetId": { "type": "string" },
+        "title": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "offsetDays": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "SNOOZED", "COMPLETED", "DISMISSED"] },
+        "dedupeKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "targetType", "targetId", "title", "dueDate", "offsetDays", "status", "dedupeKey", "createdAt", "updatedAt"]
+    },
+    "AssistantMessage": {
+      "title": "AssistantMessage",
+      "description": "AI assistant conversation turn with cited document sources.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "content": { "type": "string" },
+        "citations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "role", "content", "citations", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, AI consent, and reminder preferences"
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/VaultDocument" },
+      "description": "User's private document vault with extraction, agreement analysis, and fraud indicator reports"
+    },
+    "/users/{userId}/warranties/{warrantyId}": {
+      "schema": { "$ref": "#/entities/WarrantyRecord" },
+      "description": "User's tracked product warranties"
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "User's recurring subscriptions and AutoPay mandate status"
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "User's purchase history and expenses"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderRecord" },
+      "description": "User's deadline and renewal reminders"
+    },
+    "/users/{userId}/assistantMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AssistantMessage" },
+      "description": "User's AI assistant chat history with citations"
+    }
+  }
+}

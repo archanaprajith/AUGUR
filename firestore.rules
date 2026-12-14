@@ -1,0 +1,311 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedIntList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is int);
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.aiConsentAccepted is bool &&
+             isBoundedIntList(data.reminderOffsets, 10) &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.darkModePreference in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVaultDocument(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.category in ['AGREEMENT', 'WARRANTY', 'INVOICE', 'SUBSCRIPTION', 'INSURANCE', 'ID_CARD', 'OTHER'] &&
+             isBoundedStringList(data.tags, 10) &&
+             data.sourceType in ['IMAGE', 'PDF', 'TEXT'] &&
+             data.rawText is string && data.rawText.size() <= 60000 &&
+             data.summary is string && data.summary.size() <= 4000 &&
+             data.extractionStatus in ['PENDING_REVIEW', 'VERIFIED', 'CORRECTED'] &&
+             isBoundedMapList(data.extractedFields, 30) &&
+             data.overallConcernLevel in ['NONE', 'LOW', 'MODERATE', 'HIGH', 'PROFESSIONAL_REVIEW'] &&
+             data.signRecommendation in ['NONE', 'APPEARS_STANDARD', 'NEGOTIATE_BEFORE_SIGNING', 'SEEK_LEGAL_REVIEW'] &&
+             isBoundedMapList(data.clauses, 40) &&
+             isBoundedMapList(data.suspiciousIndicators, 25) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWarrantyRecord(data, userId) {
+      return data.userId == userId &&
+             data.documentId is string && data.documentId.size() <= 128 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 140 &&
+             data.seller is string && data.seller.size() <= 140 &&
+             data.purchaseDate is string && data.purchaseDate.size() <= 20 &&
+             data.durationMonths is int && data.durationMonths >= 0 && data.durationMonths <= 600 &&
+             data.expiryDate is string && data.expiryDate.size() <= 20 &&
+             data.price is number && data.price >= 0 && data.price <= 100000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             isBoundedStringList(data.coveredItems, 25) &&
+             isBoundedStringList(data.excludedItems, 25) &&
+             isBoundedStringList(data.claimSteps, 15) &&
+             data.sourceLabel in ['DOCUMENT', 'USER_VERIFIED', 'EXTERNAL_REFERENCE'] &&
+             data.verified is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubscriptionRecord(data, userId) {
+      return data.userId == userId &&
+             data.documentId is string && data.documentId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.price is number && data.price >= 0 && data.price <= 10000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.frequency in ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'] &&
+             data.nextRenewalDate is string && data.nextRenewalDate.size() <= 20 &&
+             data.paymentMethod is string && data.paymentMethod.size() <= 80 &&
+             data.status in ['ACTIVE', 'PAUSED', 'CANCELLATION_PENDING', 'CANCELLED'] &&
+             data.autopayStatus in ['ENABLED', 'DISABLED', 'UNKNOWN'] &&
+             data.autopayProvider is string && data.autopayProvider.size() <= 80 &&
+             data.revocationNote is string && data.revocationNote.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPurchaseRecord(data, userId) {
+      return data.userId == userId &&
+             data.documentId is string && data.documentId.size() <= 128 &&
+             data.linkedWarrantyId is string && data.linkedWarrantyId.size() <= 128 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 140 &&
+             data.seller is string && data.seller.size() <= 140 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.purchaseDate is string && data.purchaseDate.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReminderRecord(data, userId) {
+      return data.userId == userId &&
+             data.targetType in ['WARRANTY', 'SUBSCRIPTION', 'AGREEMENT', 'DOCUMENT', 'CUSTOM'] &&
+             data.targetId is string && data.targetId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.dueDate is string && data.dueDate.size() <= 20 &&
+             data.offsetDays is int && data.offsetDays >= 0 && data.offsetDays <= 365 &&
+             data.status in ['SCHEDULED', 'SNOOZED', 'COMPLETED', 'DISMISSED'] &&
+             data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssistantMessage(data, userId) {
+      return data.userId == userId &&
+             data.role in ['USER', 'ASSISTANT'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             isBoundedMapList(data.citations, 15) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- USER PROFILE & PRIVATE SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'aiConsentAccepted', 'reminderOffsets', 'currency', 'darkModePreference', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'aiConsentAccepted', 'reminderOffsets', 'currency', 'darkModePreference', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Update profile / preferences / consent
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'aiConsentAccepted', 'reminderOffsets', 'currency', 'darkModePreference', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Vault Documents
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'tags', 'sourceType', 'rawText', 'summary', 'extractionStatus', 'extractedFields', 'overallConcernLevel', 'signRecommendation', 'clauses', 'suspiciousIndicators', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'tags', 'sourceType', 'rawText', 'summary', 'extractionStatus', 'extractedFields', 'overallConcernLevel', 'signRecommendation', 'clauses', 'suspiciousIndicators', 'createdAt', 'updatedAt']) &&
+                         isValidVaultDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         isValidVaultDocument(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Metadata / tags edit
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'tags', 'summary', 'updatedAt']) ||
+                           // Action: Extraction review & correction
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'tags', 'extractionStatus', 'extractedFields', 'summary', 'updatedAt']) ||
+                           // Action: AI analysis or clause review update
+                           incoming().diff(existing()).affectedKeys().hasOnly(['overallConcernLevel', 'signRecommendation', 'clauses', 'suspiciousIndicators', 'summary', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(documentId);
+      }
+
+      // 2. Warranties
+      match /warranties/{warrantyId} {
+        allow get: if isOwner(userId) && isValidId(warrantyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(warrantyId) &&
+                         incoming().keys().hasAll(['userId', 'documentId', 'productName', 'seller', 'purchaseDate', 'durationMonths', 'expiryDate', 'price', 'currency', 'coveredItems', 'excludedItems', 'claimSteps', 'sourceLabel', 'verified', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'documentId', 'productName', 'seller', 'purchaseDate', 'durationMonths', 'expiryDate', 'price', 'currency', 'coveredItems', 'excludedItems', 'claimSteps', 'sourceLabel', 'verified', 'createdAt', 'updatedAt']) &&
+                         isValidWarrantyRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(warrantyId) &&
+                         isValidWarrantyRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Edit or verify warranty terms
+                           incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'seller', 'purchaseDate', 'durationMonths', 'expiryDate', 'price', 'currency', 'coveredItems', 'excludedItems', 'claimSteps', 'sourceLabel', 'verified', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(warrantyId);
+      }
+
+      // 3. Subscriptions & AutoPay Mandates
+      match /subscriptions/{subscriptionId} {
+        allow get: if isOwner(userId) && isValidId(subscriptionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(subscriptionId) &&
+                         incoming().keys().hasAll(['userId', 'documentId', 'name', 'category', 'price', 'currency', 'frequency', 'nextRenewalDate', 'paymentMethod', 'status', 'autopayStatus', 'autopayProvider', 'revocationNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'documentId', 'name', 'category', 'price', 'currency', 'frequency', 'nextRenewalDate', 'paymentMethod', 'status', 'autopayStatus', 'autopayProvider', 'revocationNote', 'createdAt', 'updatedAt']) &&
+                         isValidSubscriptionRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(subscriptionId) &&
+                         isValidSubscriptionRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Update subscription details
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'currency', 'frequency', 'nextRenewalDate', 'paymentMethod', 'status', 'updatedAt']) ||
+                           // Action: Update AutoPay / cancellation tracking
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'autopayStatus', 'autopayProvider', 'revocationNote', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(subscriptionId);
+      }
+
+      // 4. Purchases
+      match /purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         incoming().keys().hasAll(['userId', 'documentId', 'linkedWarrantyId', 'productName', 'seller', 'category', 'amount', 'currency', 'purchaseDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'documentId', 'linkedWarrantyId', 'productName', 'seller', 'category', 'amount', 'currency', 'purchaseDate', 'createdAt', 'updatedAt']) &&
+                         isValidPurchaseRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidPurchaseRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Update purchase details or link warranty
+                           incoming().diff(existing()).affectedKeys().hasOnly(['linkedWarrantyId', 'productName', 'seller', 'category', 'amount', 'currency', 'purchaseDate', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+
+      // 5. Reminders
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(reminderId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll(['userId', 'targetType', 'targetId', 'title', 'dueDate', 'offsetDays', 'status', 'dedupeKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'targetType', 'targetId', 'title', 'dueDate', 'offsetDays', 'status', 'dedupeKey', 'createdAt', 'updatedAt']) &&
+                         isValidReminderRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         isValidReminderRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'COMPLETED' && (
+                           // Action: Snooze, reschedule, complete, or dismiss reminder
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dueDate', 'offsetDays', 'title', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(reminderId);
+      }
+
+      // 6. Assistant Messages (append-only chat log)
+      match /assistantMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'content', 'citations', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'content', 'citations', 'createdAt']) &&
+                         isValidAssistantMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

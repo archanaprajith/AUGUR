@@ -1,0 +1,6 @@
+{
+  "name": "Augur",
+  "description": "AI-powered personal protection platform for documents, agreements, warranties, subscriptions, and reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

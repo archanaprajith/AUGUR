@@ -1,0 +1,391 @@
+Augur – Detailed Project Scope (v2)
+AI-powered personal protection platform: documents, agreements, warranties, subscriptions and reminders in one app.
+Formerly "LifeVault". Version 2.0 scope: rebrand, Flutter frontend, self-hosted Dockerised backend, real working AI pipeline.
+1. What Changed From v1
+Area
+ (Augur)
+Name / brand
+Augur (new identity, see section 2)
+Frontend
+Flutter (Android first, iOS and web-ready)
+Backend
+FastAPI + PostgreSQL + Redis + workers, fully self-hosted in Docker
+Auth
+Own JWT auth (access + refresh tokens, Google sign-in)
+Storage
+S3-compatible object storage (MinIO in dev, any S3 in production)
+AI
+Hybrid OCR (on-device + server) plus LLM with structured output and RAG
+Reminders
+Celery Beat scheduler + Firebase Cloud Messaging + local notifications
+Delivery
+
+1.  I)
+2.  Vault: grid or list, category filters, tags, search, sort
+3.  Scan and upload flow with li
+    Real working features end to end, tested, deployable
+    The product vision, the ten modules and the safety rules of v1 are kept. What changes is how they are built and how polished and production-ready they are.
+    2. Branding
+    Name: Augur. In ancient Rome, an augur was an official who read signs to foresee what was coming. The name fits an app that reads your documents and warns you before you sign, pay or miss a deadline.
+    ◦ Tagline: See what's coming. Know before you sign.
+    ◦ Alternative names if Augur is unavailable: Prescient, Forewarn, Provident, Foresight.
+    ◦ Before committing: check the Play Store, domain availability (augur.app, getaugur.app, augur.in) and the Indian trademark registry.
+    Visual identity
+    ◦ Personality: calm, trustworthy, intelligent, protective. Premium fintech meets modern legal-tech.
+    ◦ Colours: deep indigo (#2B2F77) as primary, a teal accent (#14B8A6) for "safe" states, and a semantic risk scale: green (low), amber (moderate), orange-red (high), deep red (professional review).
+    ◦ Dark mode is first-class, not an afterthought.
+    ◦ Typography: Inter or Plus Jakarta Sans for UI, a tabular-figure font for amounts and dates.
+    ◦ Shape language: 16–20 px rounded cards, soft layered shadows, subtle glassmorphism on the dashboard header, generous spacing.
+    ◦ Iconography: one consistent outline set (Phosphor or Lucide) plus a custom shield-and-document logo mark.
+    ◦ Motion: 200–300 ms easing transitions, shimmer skeletons while loading, animated risk gauges, a scanning animation during OCR.
+    ◦ Tone of voice: plain, reassuring, never alarmist. Risk labels are "concerns", not verdicts.
+    3. Product Goals
+    1.  Let a user turn any important paper or PDF into structured, searchable, reminder-backed data in under a minute.
+    2.  Explain agreements in plain language, with every finding tied to the exact clause and page.
+    3.  Make sure no renewal, warranty expiry or document deadline is silently missed.
+    4.  Keep user data private by design, with honest disclosure of AI processing.
+    5.  Be a real product: installable, fast, secure and deployable by one developer.
+    4. Users and Personas
+    ◦ Student (Archana-type user): hostel or PG rental agreement, college fee receipts, laptop warranty, a few subscriptions.
+    ◦ Young professional: offer letter, rental agreement, insurance, multiple OTT and cloud subscriptions.
+    ◦ Family manager: many warranties, bills, insurance renewals, shared household documents (v2.1).
+    ◦ Freelancer: service agreements, invoices, NDAs.
+    5. Scope Overview
+    In scope for v2.0 (MVP+)
+    ◦ Authentication and profile
+    ◦ Document vault with scan, upload, search and tags
+    ◦ OCR and AI extraction with a user review and correction step
+    ◦ Agreement analyser with clause-level risk report and PDF export
+    ◦ Warranty analyser and tracker
+    ◦ Subscription and AutoPay tracker
+    ◦ Purchase history and expense summaries
+    ◦ Suspicious-document indicator checks
+    ◦ Reminder engine with push and in-app notifications
+    ◦ AI assistant with RAG over the user's own documents
+    ◦ Dockerised backend, CI pipeline, monitoring basics
+    ◦ Android app (Play Store ready)
+    Deferred (v2.1 and later)
+    ◦ iOS release and Flutter web build
+    ◦ Family vault with permissions
+    ◦ Bank or UPI mandate integrations (no direct bank access in v2.0)
+    ◦ Email inbox scanning for invoices
+    ◦ Multi-language document analysis beyond English, Hindi and Malayalam
+    ◦ Advocate consultation marketplace
+    ◦ Browser extension for online T&C review
+    Explicitly out of scope
+    ◦ Giving legal advice or guaranteeing safety of an agreement
+    ◦ Automatically cancelling subscriptions or revoking mandates
+    ◦ Labelling any person or company as fraudulent
+    ◦ Training models on user documents
+    6. System Architecture
+    Flutter App (Android / iOS / Web)
+            |  HTTPS + JWT
+            v
+    Reverse proxy (Caddy / Nginx, TLS)
+            |
+            v
+    FastAPI API service  <------>  PostgreSQL (+ pgvector)
+            |                         ^
+            |  enqueue jobs           |
+            v                         |
+         Redis  ---->  Celery workers (OCR, AI analysis, embeddings, reports)
+            |                         |
+            |                         v
+            |                  Object storage (MinIO / S3, private buckets)
+            v
+       Celery Beat (reminder scheduler)  --->  Firebase Cloud Messaging
+    Why this stack
+    ◦ FastAPI (Python): matches existing Python skills, async, auto-generated OpenAPI docs, strong typing with Pydantic, and the best ecosystem for OCR and AI.
+    ◦ PostgreSQL + pgvector: one database for relational data and vector search for RAG. No separate vector database needed.
+    ◦ Redis + Celery: reliable background jobs and scheduled reminders. Long AI work never blocks an API request.
+    ◦ MinIO / S3: documents are stored as private objects and served only through short-lived signed URLs.
+    ◦ Docker Compose: one command brings up the whole backend for development and for a single-server deployment. Services are stateless where possible, so they scale horizontally later.
+    7. Backend Scope
+    7.1 Services (Docker containers)
+    Service
+    Purpose
+    api
+    FastAPI REST service
+    worker
+    Celery workers for OCR, AI, embeddings, report generation
+    beat
+    Celery Beat for reminder scheduling
+    db
+    PostgreSQL 16 with pgvector
+    redis
+    Queue, cache, rate-limit counters
+    minio
+    S3-compatible object storage (dev and small production)
+    proxy
+    Caddy or Nginx with automatic HTTPS
+    mailhog (dev only)
+    Capture outgoing emails
+    Deliverables: Dockerfile per service (multi-stage, non-root user), docker-compose.yml for dev, docker-compose.prod.yml override, .env.example, health checks, a Makefile (make up, make migrate, make test).
+    7.2 Authentication and authorisation
+    ◦ Email and password with Argon2id hashing.
+    ◦ Email verification and password reset through single-use, expiring tokens.
+    ◦ Google sign-in (OAuth ID token verification).
+    ◦ Short-lived access token (15 min) plus rotating refresh token (30 days) stored hashed; refresh-token reuse detection.
+    ◦ Optional biometric app lock handled on the device.
+    ◦ Every query is scoped by user_id. Enforced in a repository layer and backed by PostgreSQL Row Level Security as defence in depth.
+    ◦ Account deletion: a hard delete job removes database rows, embeddings and stored files, then confirms to the user.
+    ◦ Data export: a ZIP of all documents plus a JSON of all records.
+    7.3 Database design
+    All tables use UUID primary keys, created_at / updated_at, and soft-delete only where history matters.
+    Table
+    Key contents
+    users
+    email, password hash, verified flag, auth provider
+    user_profiles
+    name, locale, timezone, notification preferences, reminder defaults
+    devices
+    user, FCM token, platform, last seen
+    refresh_tokens
+    hashed token, expiry, revoked, replaced-by
+    documents
+    file key, original name, MIME, size, SHA-256 hash, category, tags, description, processing status
+    document_pages
+    document, page number, OCR text, OCR confidence, bounding boxes (JSONB)
+    document_extractions
+    document, extracted fields (JSONB), per-field confidence, status (pending / verified / corrected)
+    document_chunks
+    document, page, text chunk, embedding vector (pgvector)
+    agreements
+    document, type, parties, start and end dates, summary, overall concern level
+    agreement_clauses
+    agreement, clause number, original text, page, plain-language explanation
+    agreement_risks
+    clause, risk type, concern level, why concerning, consequences, suggested questions, legal-review flag
+    warranties
+    document, product, purchase date, price, seller, duration, expiry, covered, excluded, claim steps, source (document or external)
+    purchases
+    product, amount, date, seller, category, invoice document, linked warranty
+    subscriptions
+    name, price, currency, frequency, start, next renewal, payment method, status, category
+    autopay_mandates
+    subscription, status (enabled / disabled / unknown), provider, revoked-on, confirmation document
+    subscription_events
+    price changes, renewals, cancellations (history)
+    fraud_checks
+    document, indicator, exact text or field, reason, implication, verification steps, severity
+    reminders
+    target type and id, due date, offsets, channel, status, snooze-until, dedupe key
+    notifications
+    user, title, body, deep link, read flag, sent-at
+    ai_analysis_reports
+    type, document, model, prompt version, JSON result, generated PDF key
+    processing_jobs
+    document, stage, status, error, attempts, timings
+    audit_logs
+    user, action, entity, IP, timestamp
+    chat_sessions / chat_messages
+    assistant history with cited sources
+    Indexes: (user_id, created_at) on all user-owned tables, (user_id, next_renewal) on subscriptions, (user_id, expiry_date) on warranties, full-text GIN index on OCR text, HNSW index on embeddings, unique dedupe_key on reminders. Migrations with Alembic. Seed script with synthetic sample data.
+    7.4 API surface (REST, versioned /api/v1)
+    ◦ Auth: register, login, refresh, logout, verify email, forgot and reset password, Google sign-in, delete account, export data.
+    ◦ Profile: get and update profile, notification preferences, register or remove device token.
+    ◦ Documents: create upload (returns signed upload URL), complete upload, list with filters, search (keyword and semantic), get, update tags and category, download via signed URL, delete, reprocess.
+    ◦ Processing: job status (polling plus server-sent events for live progress).
+    ◦ Extractions: get extracted fields, confirm, correct a field.
+    ◦ Agreements: start analysis, get report, list clauses and risks, mark a risk as reviewed, export PDF, get "should I sign" recommendation.
+    ◦ Warranties: CRUD, claim instructions, expiring soon.
+    ◦ Subscriptions: CRUD, cancel flow status, spend summary (monthly and yearly), upcoming renewals, history.
+    ◦ AutoPay: set status, record revocation, attach confirmation document.
+    ◦ Purchases: CRUD, filters, category totals, monthly and yearly reports.
+    ◦ Fraud checks: run on a document, list findings.
+    ◦ Reminders: CRUD, snooze, complete, history, schedule defaults.
+    ◦ Notifications: list, mark read, mark all read.
+    ◦ Assistant: create session, send message (streamed response), list sessions.
+    ◦ Dashboard: one aggregated endpoint for all dashboard counts and widgets.
+    Standards: consistent error envelope, pagination with cursors, idempotency keys on uploads and payments-related writes, request IDs, OpenAPI docs at /docs (disabled in production), rate limiting per user and per IP.
+    7.5 Document processing pipeline
+    1.  Upload: the client uploads directly to object storage via a signed URL. The server validates type (PDF, JPG, PNG, HEIC), size (default 20 MB) and magic bytes, then computes a hash for duplicate detection.
+    2.  Pre-processing: PDFs are checked for an embedded text layer. Scans are de-skewed, de-noised and contrast-enhanced.
+    3.  OCR: digital PDFs use direct text extraction (PyMuPDF). Scans and images use PaddleOCR or Tesseract with English, Hindi and Malayalam language packs. A low-confidence page falls back to an LLM vision pass.
+    4.  Classification: the LLM classifies the document type (agreement, invoice, warranty card, bill, ID and so on) and suggests a category and tags.
+    5.  Structured extraction: a schema-validated prompt returns fields per document type. Every field carries a value, a confidence and a source page. Missing or uncertain fields are returned as null or flagged uncertain. The model is instructed never to invent values, and server-side validation rejects anything that fails the schema.
+    6.  Review state: results are stored as pending. Nothing creates reminders, warranties or subscriptions until the user confirms or corrects.
+    7.  Post-confirmation actions: create or update the warranty, subscription or purchase, schedule reminders, build embeddings for RAG.
+    8.  Status tracking: each stage is logged in processing_jobs. Failures are retried with backoff and surfaced to the user with a clear retry action.
+    Large PDFs are processed page by page in parallel and chunked for the LLM context window.
+    7.6 AI layer
+    ◦ Provider abstraction: a single interface with a Gemini implementation first and room for others. Model name, temperature and prompt versions live in configuration.
+    ◦ Structured output: JSON schemas for extraction, clause analysis, warranty analysis and fraud indicators, validated with Pydantic.
+    ◦ Agreement analyser: splits the contract into clauses, then for each clause produces original text, page, plain explanation, concern level (low, moderate, high, professional review required), why it matters, consequences and suggested questions. A second pass checks for missing standard terms and conflicting clauses. The final "should I sign" outcome is chosen from the three approved recommendations only.
+    ◦ Jurisdiction awareness: India-focused checklists (for example rental agreements and security deposits, employment notice periods, non-compete enforceability, auto-renewal terms). Checklists are curated reference data, not model guesses.
+    ◦ Warranty analyser: separates facts stated in the document from external information, and labels each one by source. Expiry is calculated only from verified purchase date and duration.
+    ◦ Fraud indicators: a rule layer (mismatched amounts and dates, GSTIN format check, IFSC and UPI ID format, suspicious links, unusual advance-payment wording) combined with LLM review. Output is always "indicator" language, never "fraud".
+    ◦ RAG assistant: hybrid retrieval (pgvector plus keyword search), strictly filtered by user_id. Every answer cites document, page and clause. If nothing relevant is found, the assistant says so rather than guessing. Structured questions ("which subscriptions renew this month") are answered from SQL, not from the model.
+    ◦ Safeguards: prompt-injection defence for text inside uploaded documents (treated as data only), output validation, PII minimisation before sending text to the provider, per-user AI usage quotas, and a visible disclosure and consent screen before any document goes to an external AI provider.
+    ◦ Disclaimers: every analysis screen and exported report carries a clear statement that results are preliminary AI assessments and not legal advice.
+    7.7 Reminder and notification engine
+    ◦ Reminders are generated from confirmed data: warranty expiry, subscription renewal, insurance and ID expiry, agreement end dates, custom reminders.
+    ◦ Default offsets: 30, 7, 3 and 1 days before, fully customisable per user and per item.
+    ◦ Celery Beat scans due reminders every few minutes, respecting the user's timezone and quiet hours.
+    ◦ Each reminder has a unique dedupe key (target + offset + due date) so duplicates cannot be sent.
+    ◦ Delivery: FCM push, an in-app notification record, and optional email digest.
+    ◦ Snooze, complete and history are supported. Changing a source date automatically reschedules its reminders.
+    ◦ Failed sends are retried, and invalid device tokens are pruned.
+    7.8 Security and privacy
+    ◦ TLS everywhere, HSTS, secure headers, strict CORS.
+    ◦ Encryption at rest (disk and object storage) and field-level encryption for especially sensitive extracted values such as ID numbers.
+    ◦ Private buckets only. Signed URLs expire in minutes.
+    ◦ Secrets in environment variables or Docker secrets, never in the repository or the app. AI keys exist only on the server.
+    ◦ Upload hardening: MIME and magic-byte checks, size limits, optional antivirus scan with ClamAV, files never executed, randomised storage keys.
+    ◦ Rate limiting and brute-force lockout, audit logging, dependency scanning in CI.
+    ◦ Compliance posture: designed around India's DPDP Act 2023 principles (consent, purpose limitation, data minimisation, right to erasure and export, breach readiness), plus a privacy policy and in-app consent management.
+    ◦ No training on user data. Development and testing use synthetic documents only.
+    7.9 Observability and operations
+    ◦ Structured JSON logs with request IDs, Sentry for errors, Prometheus metrics and a Grafana dashboard (optional profile in Compose).
+    ◦ Health and readiness endpoints, graceful shutdown, nightly encrypted database backups, restore tested.
+    ◦ CI with GitHub Actions: lint, type-check, tests, build and push Docker images.
+    8. Frontend Scope (Flutter)
+    8.1 Technical approach
+    ◦ Flutter 3.x, Dart, Material 3 with a custom theme.
+    ◦ State management: Riverpod. Navigation: go_router with deep links from notifications.
+    ◦ Networking: dio with interceptors for auth refresh, retry and logging. Models with freezed and json_serializable, or an OpenAPI-generated client.
+    ◦ Local storage: flutter_secure_storage for tokens, Drift (SQLite) for an offline cache of records and reminders.
+    ◦ Scanning: an ML Kit document scanner plugin for edge detection, auto-crop, multi-page capture and perspective correction. Images are compressed before upload.
+    ◦ Viewing: in-app PDF and image viewer with zoom, and clause highlighting overlays on the source page.
+    ◦ Notifications: firebase_messaging plus flutter_local_notifications for scheduled local fallbacks.
+    ◦ Security: biometric app lock (local_auth), screenshot blocking on sensitive screens, auto-lock timeout.
+    ◦ Quality: localisation-ready (English first, then Hindi and Malayalam), accessibility labels, large-text support, golden tests for key screens.
+    8.2 Design system
+    A reusable component library: buttons, inputs, risk badges, status chips, document cards, timeline tiles, bottom sheets, empty states, skeleton loaders, animated gauges, charts (fl_chart) and a consistent snackbar and error pattern.
+    8.3 Screens
+    1.  Splash and onboarding (3 slides on value, privacy and AI disclosure)
+    2.  Sign up, login, forgot password, email verification
+    3.  AI consent and privacy screen
+    4.  Home dashboard: summary cards, upcoming renewals, expiring warranties, risk alerts, quick actions (Scan, Analyse Agreement, Add Subscription, Check Warranty, Ask Ave processing progress
+4.  Document detail and preview
+5.  Extraction review: side-by-side source and editable fields, with low-confidence fields highlighted
+6.  Agreement report: overall concern gauge, risk list by severity, clause-by-clause view, jump-to-source highlight, questions to ask, "Should I sign?" card, PDF export and share
+7.  Warranty list and detail (countdown ring, covered versus excluded, claim steps)
+8.  Subscription dashboard (monthly and yearly spend chart, upcoming renewals), detail and history, AutoPay manager, cancellation guide with confirmation upload
+9.  Purchase history with filters and category charts
+10.  Suspicious-document analysis screen
+11.  Notification centre and reminder settings
+12.  AI assistant chat with streaming answers and tappable source citations
+13.  Profile, security and privacy (biometric lock, data export, delete account, consent controls)
+14.  Settings (theme, language, notification schedule, about, legal)
+9. Feature Scope by Module
+Module
+Working capabilities in v2.0
+Auth and profile
+Email and Google login, verification, reset, export and delete account
+Smart vault
+Scan, upload, categorise, tag, full-text and semantic search, preview, download
+Extraction
+OCR, classification, structured fields, confidence, user correction
+Agreement analyser
+Clauses, risks with source and page, severity, questions, advocate recommendation, PDF report
+Warranty analyser
+Covered and excluded items, limitations, claim steps, verified expiry calculation
+Subscriptions and AutoPay
+Manual and invoice-based entry, spend totals, renewal tracking, AutoPay status, cancellation tracking
+Purchases
+Auto-created from invoices, link to warranty, filters, reports
+Fraud indicators
+Rule plus AI checks with exact text, reasoning and verification steps
+Reminders
+Multi-offset, timezone-aware, snooze, history, deduplicated push
+AI assistant
+RAG with citations, structured queries answered from the database
+10. Non-Functional Targets
+Area
+Target
+API latency
+p95 under 300 ms for non-AI endpoints
+Upload to extraction review
+Typical single-page document under 30 seconds, 20-page agreement under 3 minutes (background, with progress)
+App
+Cold start under 3 seconds on a mid-range Android phone, 60 fps scrolling
+Reliability
+Retries on every job, no duplicate reminders, resumable uploads, original files always preserved
+Scale
+Stateless API containers, horizontally scalable workers, ready to move to managed Postgres and S3
+Testing
+70 percent or more backend unit coverage, integration tests for the pipeline, widget tests for core flows
+Accessibility
+Screen-reader labels, sufficient contrast, scalable text
+11. Testing and Quality Plan
+• Backend: pytest unit tests, API integration tests with a real Postgres in Docker, pipeline tests using a synthetic document set.
+• AI evaluation: a small golden dataset (about 30 documents: rental, employment, internship, invoices, warranty cards) with expected fields and clauses. Track extraction accuracy and risk-detection recall per prompt version.
+• Security tests: authorisation tests proving one user can never read another's data, upload abuse tests, dependency and container scanning.
+• Frontend: unit, widget and a few integration tests on the core flows (login, scan, review, reminder).
+• Manual UAT: five to ten real testers using synthetic or redacted documents.
+12. Delivery Plan (about 14 weeks, solo developer)
+Phase
+Weeks
+Output
+0. Foundations
+1
+Final name and branding, design tokens, repo structure, Docker Compose skeleton, CI
+1. Backend core
+2–3
+Database schema and migrations, auth, document upload and storage, base API
+2. Flutter shell
+3–4
+Theme, navigation, auth screens, vault, dashboard skeleton
+3. Scan and extraction
+5–6
+Camera scanner, OCR pipeline, structured extraction, review and correction screen
+4. Agreement analyser
+7–8
+Clause engine, risk classification, report screens, PDF export
+5. Warranty, subscriptions, purchases
+9–10
+Trackers, AutoPay status, spend charts, linking
+6. Reminders and notifications
+11
+Scheduler, FCM, in-app centre, snooze
+7. Assistant and fraud checks
+12
+RAG chat with citations, indicator detector
+8. Hardening and release
+13–14
+Security review, performance, accessibility, store assets, privacy policy, Play Store internal testing
+A smaller demo-ready slice (auth, vault, scan, extraction review, agreement report, subscriptions, reminders) is reachable by about week 9 for placements and portfolio use.
+13. Risks and Mitigations
+Risk
+Mitigation
+OCR errors on poor scans or regional languages
+Pre-processing, confidence scores, LLM vision fallback, mandatory user review
+AI hallucination or overconfident legal advice
+Schema validation, source-grounded outputs, "unknown" allowed, fixed recommendation set, prominent disclaimers
+Prompt injection through document text
+Treat document text as untrusted data, isolate instructions, validate outputs
+Privacy and data-breach exposure
+Private storage, RLS, encryption, minimal retention, synthetic data during development
+AI API cost growth
+Per-user quotas, caching by file hash, cheaper model for classification, batch processing
+Scope creep
+MVP+ list is fixed, deferred list is explicit
+Single-developer capacity
+Phase gates, a demo-ready slice, reuse of generated API clients and component library
+14. Acceptance Criteria
+1.  A new user can register, verify email, and log in on an Android device.
+2.  A scanned or uploaded document is stored privately and retrievable only by its owner.
+3.  OCR and AI return structured fields with confidence, and the user can correct them before saving.
+4.  An uploaded rental or employment agreement produces a clause-by-clause report with source page, severity, suggested questions and a downloadable PDF.
+5.  Warranty expiry is calculated only from verified data, and reminders appear at the configured offsets.
+6.  Subscriptions show correct monthly and yearly totals and upcoming renewals; AutoPay and cancellation status can be recorded.
+7.  Push notifications arrive on time, with no duplicates, and tapping one opens the right screen.
+8.  The assistant answers questions about the user's own documents with working citations, and refuses gracefully when the information is not there.
+9.  A cross-user access test fails safely for every endpoint.
+10.  The whole backend starts with docker compose up and passes the test suite in CI.
+15. Deliverables
+• Flutter application source and a signed Android release build
+• Backend source, Dockerfiles, Compose files, migrations, seed data
+• OpenAPI specification and Postman collection
+• Architecture diagram, ER diagram and API documentation
+• Synthetic sample document set and AI evaluation report
+• Privacy policy, terms of use and AI-disclosure text
+• README with setup, deployment guide and demo script
+16. Product Principles (carried over from v1)
+• The AI never invents missing information; uncertain fields are marked.
+• Findings are preliminary AI assessments, never legal conclusions.
+• Augur never claims to cancel AutoPay or a subscription unless the provider confirms it; it only tracks status the user records.
+• Suspicious indicators are never presented as confirmed fraud, and no person or company is labelled fraudulent.
+• The user stays in control: every extraction is reviewed, every document is deletable, every AI use is disclosed.
+Augur – See what's coming. Know before you sign.

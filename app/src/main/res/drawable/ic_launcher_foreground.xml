@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle drop shadow behind shield for soft depth -->
+    <path
+        android:fillColor="#30111338"
+        android:pathData="M54,26.8 L75.2,32.2 C77.5,32.8 79,34.8 79,37.2 L79,53.8 C79,68.2 68.2,78.5 55.6,83.4 C54.6,83.8 53.4,83.8 52.4,83.4 C39.8,78.5 29,68.2 29,53.8 L29,37.2 C29,34.8 30.5,32.8 32.8,32.2 Z" />
+
+    <!-- Rounded White Shield (formed like a protective document page, strictly inside 66dp safe zone) -->
+    <path android:pathData="M54,24.5 L65.8,27.5 L78.5,40.2 L78.5,52.2 C78.5,66.6 67.8,76.8 55.5,81.6 C54.5,82.0 53.5,82.0 52.5,81.6 C40.2,76.8 29.5,66.6 29.5,52.2 L29.5,35.4 C29.5,32.9 31.1,30.8 33.5,30.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="24"
+                android:endX="54"
+                android:endY="82"
+                android:type="linear">
+                <item android:color="#FFFFFF" android:offset="0.0" />
+                <item android:color="#F1F5FF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Folded Document Page Corner (top-right dog-ear with soft inner shadow) -->
+    <path
+        android:fillColor="#242B2F77"
+        android:pathData="M65.4,27.5 L65.4,39.4 C65.4,40.8 66.5,41.9 67.9,41.9 L78.5,41.9 L78.5,40.2 L65.8,27.5 Z" />
+    <path
+        android:fillColor="#DCE4FA"
+        android:pathData="M65.8,27.5 L65.8,37.8 C65.8,39.1 66.9,40.2 68.2,40.2 L78.5,40.2 Z" />
+
+    <!-- Soft inner contour shadow inside shield -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1A2B2F77"
+        android:strokeWidth="1.2"
+        android:pathData="M54,26.2 L64.8,28.9 L76.8,40.9 L76.8,52.1 C76.8,65.4 66.8,75.0 55.1,79.7 C54.4,80.0 53.6,80.0 52.9,79.7 C41.2,75.0 31.2,65.4 31.2,52.1 L31.2,35.7 C31.2,33.7 32.5,32.1 34.4,31.6 Z" />
+
+    <!-- Open Eye Aperture in the Centre (carved between curving page edges) -->
+    <path android:pathData="M36.2,53.2 C41.2,44.4 47.6,42.2 54.0,42.2 C60.4,42.2 66.8,44.4 71.8,53.2 C66.8,62.0 60.4,64.2 54.0,64.2 C47.6,64.2 41.2,62.0 36.2,53.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="42"
+                android:endX="54"
+                android:endY="64.5"
+                android:type="linear">
+                <item android:color="#1F225C" android:offset="0.0" />
+                <item android:color="#3A38A3" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft upper-lid inner shadow inside the eye -->
+    <path
+        android:fillColor="#3D0E1033"
+        android:pathData="M36.8,53.2 C41.6,45.2 47.8,43.0 54.0,43.0 C60.2,43.0 66.4,45.2 71.2,53.2 C66.0,47.6 60.0,45.8 54.0,45.8 C48.0,45.8 42.0,47.6 36.8,53.2 Z" />
+
+    <!-- Teal (#14B8A6) Soft Radial Glow Around the Iris -->
+    <path android:pathData="M54,42.2 A11,11 0 1,1 53.99,42.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="53.2"
+                android:gradientRadius="11.5"
+                android:type="radial">
+                <item android:color="#9914B8A6" android:offset="0.0" />
+                <item android:color="#4014B8A6" android:offset="0.55" />
+                <item android:color="#0014B8A6" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Luminous Teal Iris -->
+    <path android:pathData="M54,46.0 A7.2,7.2 0 1,1 53.99,46.0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="52.5"
+                android:centerY="51.5"
+                android:gradientRadius="8.5"
+                android:type="radial">
+                <item android:color="#5EEAD4" android:offset="0.0" />
+                <item android:color="#14B8A6" android:offset="0.68" />
+                <item android:color="#0D9488" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Deep Indigo Pupil -->
+    <path
+        android:fillColor="#171A4A"
+        android:pathData="M54,49.8 A3.4,3.4 0 1,1 53.99,49.8 Z" />
+
+    <!-- Crisp Specular Highlight on Pupil -->
+    <path
+        android:fillColor="#E6FFFA"
+        android:pathData="M56.2,49.8 A1.45,1.45 0 1,1 56.19,49.8 Z" />
+</vector>
